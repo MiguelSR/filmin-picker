@@ -8,9 +8,9 @@
  *   - X-User-Profile-Id            ← window.USER_PROFILE_ID
  *   - X-Client-Id / -Version + URL ← config del bundle JS público de la propia web
  *
- * Fuente legible. `build.py` genera a partir de aquí el enlace `javascript:` y la página de instalación.
+ * install.html carga este fichero y convierte la función en el enlace `javascript:` del marcador.
  */
-(() => {
+function filminPicker() {
   const ROOT_ID = "filmin-picker-root";
   const CACHE_KEY = "filminPicker.cache.v2";
   const PREFS_KEY = "filminPicker.prefs.v1";
@@ -397,4 +397,4 @@
   $("#refresh").onclick = () => { store.del(CACHE_KEY); state.maxMin = null; load(true); };
 
   load(false);
-})();
+}

@@ -24,8 +24,6 @@ Se ejecuta dentro de `www.filmin.es` y reutiliza la sesión que ya tienes abiert
 
 Para cerrar el panel, pulsa `Esc`, haz clic fuera o vuelve a pulsar el marcador.
 
-> Alternativa manual: crea cualquier marcador, edítalo y pega como URL el contenido de [`bookmarklet/bookmarklet.txt`](bookmarklet/bookmarklet.txt).
-
 ## Cómo funciona
 
 La web de Filmin se autentica contra `uapi.filmin.es` con headers propios, que construye a partir de datos disponibles en la página. El bookmarklet hace exactamente lo mismo al pulsarlo:
@@ -43,13 +41,12 @@ Por eso **tiene que ejecutarse en filmin.es**: una página de otro dominio no pu
 
 ## Desarrollo
 
-El código legible está en [`bookmarklet/picker.js`](bookmarklet/picker.js). Después de editarlo, regenera el bookmarklet con:
+No hay paso de compilación. Todo son dos archivos:
 
-```sh
-python3 bookmarklet/build.py
-```
+- [`bookmarklet/picker.js`](bookmarklet/picker.js): el código. Solo define una función `filminPicker()`.
+- [`bookmarklet/install.html`](bookmarklet/install.html): carga `picker.js` y convierte esa función en el enlace `javascript:` que arrastras a la barra de marcadores.
 
-Esto reescribe `install.html` y `bookmarklet.txt`. Luego sustituye tu marcador por el nuevo.
+Después de editar `picker.js`, recarga `install.html` y vuelve a arrastrar el botón para sustituir tu marcador.
 
 ## Limitaciones
 
