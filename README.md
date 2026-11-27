@@ -10,7 +10,9 @@ It runs inside `www.filmin.es` and reuses the session you already have open in y
 
 - Type the time you have (`90`, `1h30`, `2h`, `1h 45min`) or click a quick preset.
 - Picks a random title from your list that fits in that time and is already available. Titles marked "coming soon" are skipped.
-- **"Include shorts"** toggle. The setting is remembered.
+- **"Include shorts"** and **"Include series"** toggles (series use the duration of one episode).
+- **Genre filter**: pick one or more genres (e.g. only Comedy, or Comedy + Thriller); a title qualifies if it matches any of them. Each genre shows how many titles you have.
+- All filters are remembered.
 - Shows duration, time left over, rating, director, countries, genres, synopsis and a link to the title page.
 - Warns you when a title is about to leave the catalogue.
 - "Another suggestion" never repeats a title. If nothing fits, it tells you the shortest available title.

@@ -176,7 +176,9 @@ function filminPicker() {
     return total > 0 ? total : null;
   }
   const fmtDur = (min) => { const h = Math.floor(min / 60), m = min % 60; return h ? `${h}h ${String(m).padStart(2, "0")}min` : `${m}min`; };
-  const isShort = (m) => m.type !== "film";
+  const isShort = (m) => m.type === "short";
+  const isSerie = (m) => /^(serie|series|episode)$/.test(m.type);
+  const kindLabel = (m) => (isShort(m) ? "corto" : isSerie(m) ? "serie" : "película");
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   // ── UI ─────────────────────────────────────────────────────────────────────
@@ -210,6 +212,16 @@ function filminPicker() {
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { all: unset; cursor: pointer; padding: 4px 10px; border: 1px solid #34343a; border-radius: 999px; font-size: 13px; color: #cfccd3; }
     .chip:hover { border-color: #5a5a62; color: #fff; }
+    .chip.on { background: #e8384f; border-color: #e8384f; color: #fff; }
+    .chip .n { opacity: .6; margin-left: 4px; font-size: 12px; }
+    .filters { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .gbtn { all: unset; cursor: pointer; padding: 6px 12px; border: 1px solid #34343a; border-radius: 9px; font-size: 14px; color: #d6d3da; }
+    .gbtn:hover, .gbtn[aria-expanded=true] { border-color: #5a5a62; color: #fff; }
+    .gbtn.active { border-color: #e8384f; color: #fff; }
+    .genres { display: grid; gap: 8px; padding: 12px; border: 1px solid #26262b; border-radius: 10px; background: #121214; }
+    .genres[hidden] { display: none; }
+    .genres .head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #9a979f; }
+    .toggles { display: flex; gap: 18px; flex-wrap: wrap; }
     .toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; font-size: 14px; color: #d6d3da; }
     .toggle input { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: #34343a; position: relative; cursor: pointer; transition: background .15s; margin: 0; }
     .toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
@@ -252,7 +264,17 @@ function filminPicker() {
             </div>
           </label>
           <div class="chips" id="chips"></div>
-          <label class="toggle"><input type="checkbox" id="shorts"> Incluir cortos</label>
+          <div class="filters">
+            <div class="toggles">
+              <label class="toggle"><input type="checkbox" id="shorts"> Incluir cortos</label>
+              <label class="toggle"><input type="checkbox" id="series"> Incluir series</label>
+            </div>
+            <button class="gbtn" id="gbtn" type="button" aria-expanded="false" disabled>🏷 Géneros: todos ▾</button>
+          </div>
+          <div class="genres" id="genres" hidden>
+            <div class="head"><span>Elige uno o varios (vale cualquiera de ellos)</span><button class="link" id="gclear" type="button">Quitar filtro</button></div>
+            <div class="chips" id="glist"></div>
+          </div>
         </form>
         <div id="out"></div>
       </div>
@@ -275,14 +297,26 @@ function filminPicker() {
   // Que las teclas no disparen atajos de la web de Filmin mientras escribes.
   $(".panel").addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); });
 
-  const prefs = Object.assign({ includeShorts: false }, store.get(PREFS_KEY) || {});
+  const prefs = Object.assign({ includeShorts: false, includeSeries: true, genres: [] }, store.get(PREFS_KEY) || {});
+  if (!Array.isArray(prefs.genres)) prefs.genres = [];
   $("#shorts").checked = !!prefs.includeShorts;
-  $("#shorts").onchange = () => {
-    prefs.includeShorts = $("#shorts").checked;
+  $("#series").checked = !!prefs.includeSeries;
+
+  // Tras cambiar cualquier filtro: guardar, refrescar la UI y, si ya había una búsqueda, volver a elegir.
+  function filtersChanged() {
     store.set(PREFS_KEY, prefs);
-    if (state.maxMin) pick(state.maxMin); // re-elegir con el nuevo filtro
+    renderGenres();
     renderSummary();
+    if (state.maxMin) pick(state.maxMin);
+  }
+  $("#shorts").onchange = () => { prefs.includeShorts = $("#shorts").checked; filtersChanged(); };
+  $("#series").onchange = () => { prefs.includeSeries = $("#series").checked; filtersChanged(); };
+  $("#gbtn").onclick = () => {
+    const open = $("#genres").hidden;
+    $("#genres").hidden = !open;
+    $("#gbtn").setAttribute("aria-expanded", String(open));
   };
+  $("#gclear").onclick = () => { prefs.genres = []; filtersChanged(); };
 
   ["45min", "1h", "1h30", "2h", "2h30"].forEach((t) => {
     const b = document.createElement("button");
@@ -295,10 +329,42 @@ function filminPicker() {
 
   function renderSummary() {
     const ms = state.movies || [];
-    const films = ms.filter((m) => !isShort(m)).length;
-    const shorts = ms.length - films;
-    const avail = ms.filter((m) => m.duration && !m.comingSoon && (prefs.includeShorts || !isShort(m))).length;
-    $("#summary").textContent = `${films} película(s)` + (shorts ? ` + ${shorts} corto(s)` : "") + ` · ${avail} elegible(s)`;
+    const shorts = ms.filter(isShort).length;
+    const series = ms.filter(isSerie).length;
+    const films = ms.length - shorts - series;
+    const avail = ms.filter(passes).length;
+    $("#summary").textContent = [`${films} película(s)`, shorts && `${shorts} corto(s)`, series && `${series} serie(s)`].filter(Boolean).join(" + ") + ` · ${avail} elegible(s)`;
+  }
+
+  // Filtros comunes salvo el de tiempo. Géneros: basta con que coincida uno de los elegidos.
+  const basePasses = (m) => m.duration && !m.comingSoon && (prefs.includeShorts || !isShort(m)) && (prefs.includeSeries || !isSerie(m));
+  const genrePasses = (m) => !prefs.genres.length || m.genres.some((g) => prefs.genres.includes(g));
+  const passes = (m) => basePasses(m) && genrePasses(m);
+
+  function renderGenres() {
+    const counts = new Map();
+    (state.movies || []).filter(basePasses).forEach((m) => m.genres.forEach((g) => counts.set(g, (counts.get(g) || 0) + 1)));
+    // Los géneros elegidos se muestran siempre, aunque con el filtro actual no tengan títulos.
+    prefs.genres.forEach((g) => { if (!counts.has(g)) counts.set(g, 0); });
+    const list = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
+    const glist = $("#glist");
+    glist.replaceChildren(...list.map(([g, n]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (prefs.genres.includes(g) ? " on" : "");
+      b.setAttribute("aria-pressed", String(prefs.genres.includes(g)));
+      b.innerHTML = `${esc(g)}<span class="n">${n}</span>`;
+      b.onclick = () => {
+        prefs.genres = prefs.genres.includes(g) ? prefs.genres.filter((x) => x !== g) : [...prefs.genres, g];
+        filtersChanged();
+      };
+      return b;
+    }));
+    const sel = prefs.genres;
+    $("#gbtn").textContent = "🏷 Géneros: " + (!sel.length ? "todos" : sel.length <= 2 ? sel.join(", ") : `${sel.length} elegidos`) + " ▾";
+    $("#gbtn").classList.toggle("active", sel.length > 0);
+    $("#gbtn").disabled = !list.length;
+    $("#gclear").style.display = sel.length ? "" : "none";
   }
 
   async function load(force) {
@@ -323,13 +389,14 @@ function filminPicker() {
       $("#cacheinfo").textContent = "Lista recién descargada";
     }
     out.innerHTML = state.movies.length ? "" : `<div class="status warn">⚠️ Tu lista «Ver después» está vacía.</div>`;
+    renderGenres();
     renderSummary();
     $("#go").disabled = !state.movies.length;
     $("#time").focus();
   }
 
   function eligible(maxMin) {
-    return state.movies.filter((m) => m.duration && m.duration <= maxMin && !m.comingSoon && (prefs.includeShorts || !isShort(m)));
+    return state.movies.filter((m) => passes(m) && m.duration <= maxMin);
   }
 
   function pick(maxMin) {
@@ -355,13 +422,17 @@ function filminPicker() {
   }
 
   function renderNone() {
-    const label = prefs.includeShorts ? "película ni corto" : "película";
-    let html = `<div class="status warn">😔 Ninguna ${label} disponible en tu lista dura ≤ ${fmtDur(state.maxMin)}.</div>`;
-    const cands = state.movies.filter((m) => m.duration && !m.comingSoon);
+    const label = ["película", prefs.includeShorts && "corto", prefs.includeSeries && "serie"].filter(Boolean).join(" / ");
+    const gtxt = prefs.genres.length ? ` de ${prefs.genres.join(" / ")}` : "";
+    let html = `<div class="status warn">😔 Ninguna ${label}${esc(gtxt)} disponible en tu lista dura ≤ ${fmtDur(state.maxMin)}.</div>`;
+    // Lo más corto que cumple los géneros elegidos (si hay filtro); si no hay ninguno, cualquier título.
+    const inGenre = state.movies.filter((m) => m.duration && !m.comingSoon && genrePasses(m));
+    const cands = inGenre.length ? inGenre : state.movies.filter((m) => m.duration && !m.comingSoon);
+    if (prefs.genres.length && !inGenre.length) html += `<div class="status">No tienes ningún título disponible de esos géneros.</div>`;
     if (cands.length) {
       const s = cands.reduce((a, b) => (b.duration < a.duration ? b : a));
-      html += `<div class="status">Lo más corto disponible es <b>${esc(s.title)}</b> (${isShort(s) ? "corto" : "película"}, ${fmtDur(s.duration)})` +
-        (isShort(s) && !prefs.includeShorts ? ` — activa «Incluir cortos» para verlo.` : ".") + `</div>`;
+      const hint = isShort(s) && !prefs.includeShorts ? " — activa «Incluir cortos» para verlo." : isSerie(s) && !prefs.includeSeries ? " — activa «Incluir series» para verla." : ".";
+      html += `<div class="status">Lo más corto disponible es <b>${esc(s.title)}</b> (${kindLabel(s)}, ${fmtDur(s.duration)}${isSerie(s) ? " por episodio" : ""})${hint}</div>`;
     }
     out.innerHTML = html;
   }
@@ -374,9 +445,9 @@ function filminPicker() {
       <div class="card ${m.image ? "" : "noimg"}">
         ${m.image ? `<img class="poster" src="${esc(m.image)}" alt="">` : ""}
         <div>
-          ${head} <span class="muted">${esc([m.year, m.quality].filter(Boolean).join(" · "))}${isShort(m) ? " · corto" : ""}</span>
+          ${head} <span class="muted">${esc([m.year, m.quality].filter(Boolean).join(" · "))}${isShort(m) || isSerie(m) ? " · " + kindLabel(m) : ""}</span>
           <div class="meta">
-            <div><span class="dur">⏱ ${fmtDur(m.duration)}</span> <span class="muted">· te sobran ${fmtDur(spare)}</span>${m.rating ? ` · ⭐ ${esc(m.rating)}/10` : ""}</div>
+            <div><span class="dur">⏱ ${fmtDur(m.duration)}${isSerie(m) ? " / episodio" : ""}</span> <span class="muted">· te sobran ${fmtDur(spare)}</span>${m.rating ? ` · ⭐ ${esc(m.rating)}/10` : ""}</div>
             ${m.directors.length ? `<div>🎥 ${esc(m.directors.join(", "))}</div>` : ""}
             ${m.countries.length ? `<div>🗺 ${esc(m.countries.join(" · "))}</div>` : ""}
             ${m.genres.length ? `<div>🏷 ${esc(m.genres.join(" · "))}</div>` : ""}

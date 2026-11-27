@@ -10,7 +10,9 @@ Se ejecuta dentro de `www.filmin.es` y reutiliza la sesión que ya tienes abiert
 
 - Escribe el tiempo que tienes (`90`, `1h30`, `2h`, `1h 45min`) o pulsa un atajo.
 - Elige al azar un título de tu lista que quepa en ese tiempo y que ya esté disponible. Los marcados como «próximamente» se descartan.
-- Interruptor **«Incluir cortos»**, que se recuerda.
+- Interruptores **«Incluir cortos»** e **«Incluir series»** (en las series cuenta la duración de un episodio).
+- **Filtro por géneros**: elige uno o varios (p. ej. solo Comedia, o Comedia + Thriller); vale un título si coincide con cualquiera de ellos. Cada género muestra cuántos títulos tienes.
+- Todos los filtros se recuerdan.
 - Muestra duración, el tiempo que te sobra, nota, dirección, países, géneros, sinopsis y enlace a la ficha.
 - Avisa si un título está a punto de salir del catálogo.
 - «Otra sugerencia» nunca repite títulos. Si nada cabe, te dice cuál es el título más corto disponible.
