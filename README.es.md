@@ -55,3 +55,7 @@ Después de editar `picker.js`, recarga `install.html` y vuelve a arrastrar el b
 - Solo se ha probado en Chrome. Algunos navegadores, como el de DuckDuckGo, puede que no ejecuten marcadores `javascript:`.
 - Es una herramienta no oficial que depende de la API web privada de Filmin. Si Filmin cambia los nombres de las cookies, su bundle o la API, el bookmarklet puede dejar de funcionar.
 - Proyecto personal, sin relación con Filmin.
+
+## Licencia
+
+[MIT](LICENSE). Cubre solo el código de este proyecto, no la API, la marca ni los contenidos de Filmin.

@@ -55,3 +55,7 @@ After editing `picker.js`, reload `install.html` and drag the button again to re
 - Tested only on Chrome. Some browsers, such as DuckDuckGo's, may not run `javascript:` bookmarks.
 - This is an unofficial tool that relies on Filmin's private web API. If Filmin changes its cookie names, its bundle or the API, the bookmarklet may stop working.
 - Personal project, not affiliated with Filmin.
+
+## License
+
+[MIT](LICENSE). It covers this project's code only, not Filmin's API, brand or content.
